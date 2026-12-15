@@ -1248,14 +1248,15 @@ function renderTabs() {
 
 function renderChips() {
   const cats = [...new Set(S.catalog.map(i => i.category))].sort((a, b) => catNum(a) - catNum(b));
-  if (S.cat !== 'all' && !cats.includes(S.cat)) S.cat = 'all';        // 'all' = لا فئة محددة = كل البطاقات
-  $('#chips').innerHTML = cats.map(c =>
-    `<button class="chip" data-action="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${esc(catLabel(c))}</button>`).join('');
+  if (S.cat !== 'all' && !cats.includes(S.cat)) S.cat = 'all';        // الافتراضي «الكل»
+  $('#chips').innerHTML = ['all', ...cats].map(c =>
+    `<button class="chip" data-action="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${c === 'all' ? 'الكل' : esc(catLabel(c))}</button>`).join('');
 }
 
 function filteredItems() {
   const q = S.q.trim().toLowerCase();
-  return S.catalog.filter(i => (S.store === 'all' || i.store === S.store) && (S.cat === 'all' || i.category === S.cat) && (!q || unitFix(i.title + ' ' + i.category).toLowerCase().includes(q)));
+  const so = k => { const i = STORE_KEYS.indexOf(k); return i < 0 ? 99 : i; };
+  return S.catalog.slice().sort((a, b) => (a.value - b.value) || (so(a.store) - so(b.store))).filter(i => (S.store === 'all' || i.store === S.store) && (S.cat === 'all' || i.category === S.cat) && (!q || unitFix(i.title + ' ' + i.category).toLowerCase().includes(q)));
 }
 
 function itemAction(it) {
@@ -1476,7 +1477,7 @@ document.addEventListener('click', async e => {
   const id = el.dataset.id || (el.closest('[data-id]') || {}).dataset?.id;
   switch (a) {
     case 'tab': S.tab = el.dataset.tab; renderTabs(); if (S.tab === 'orders') { renderOrders(true); silentRefresh(); } break;
-    case 'cat': S.cat = (S.cat === el.dataset.cat) ? 'all' : el.dataset.cat; renderChips(); renderGrid(true); break;   // ضغطة ثانية تُلغي التحديد
+    case 'cat': S.cat = (S.cat === el.dataset.cat) ? 'all' : el.dataset.cat; renderChips(); renderGrid(true); break;   // الضغط على فئة محددة مرة ثانية يعيد «الكل»
     case 'ofilter': S.orderFilter = el.dataset.f; renderOrders(false); break;
     case 'add': case 'inc': if (a === 'add') bump(el); setQty(id, (S.cart[id] || 0) + 1, el); break;
     case 'dec': setQty(id, (S.cart[id] || 0) - 1); break;
