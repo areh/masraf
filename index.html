@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <base target="_top">
 <title>مصرف النقاط</title>
+<link rel="icon" type="image/png" href="https://i.postimg.cc/437q36mp/Gemini-Generated-Image-s1rf2xs1rf2xs1rf.png">
+<link rel="apple-touch-icon" href="https://i.postimg.cc/437q36mp/Gemini-Generated-Image-s1rf2xs1rf2xs1rf.png">
 <meta name="theme-color" content="#533555">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -311,13 +313,6 @@ svg.i { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-
 .barcode-frame img { display:block; width:100%; height:auto; max-height:260px; object-fit:contain; margin:0 auto; background:#fff; }
 .barcode-fail { padding:18px 8px; font-size:13px; color: var(--muted); }
 a.copy-btn { text-decoration:none; }
-.store-pills { padding-bottom:8px; }
-.pill-store { flex:none; padding:10px 22px; border-radius:99px; font-size:15px; font-weight:600; color: var(--purple-deep); cursor:pointer;
-  background: linear-gradient(180deg, #fff, var(--gold-tint)); border:1.5px solid color-mix(in srgb, var(--gold-rich) 45%, white);
-  box-shadow: var(--shadow-sm); transition: transform .25s var(--ease), box-shadow .25s, background .25s, color .25s; }
-.pill-store:hover { transform: translateY(-2px); border-color: var(--gold-rich); box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--gold-rich) 70%, transparent); }
-.pill-store[aria-pressed="true"] { background: var(--hero-grad); color: var(--gold-light); border-color: var(--gold-rich);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-rich) 22%, transparent), var(--shadow-md); transform: translateY(-1px); }
 .code-pair { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .code-pair .code-box { grid-column:auto; }
 @media (max-width: 640px) { .code-pair { grid-template-columns:1fr; } }
@@ -330,9 +325,11 @@ a.copy-btn { text-decoration:none; }
 .howto-fold > summary .chev { margin-inline-start:auto; width:8px; height:8px; border-inline-end:2px solid currentColor; border-bottom:2px solid currentColor; transform: rotate(45deg); transition: transform .25s var(--ease); }
 .howto-fold[open] > summary .chev { transform: rotate(-135deg); }
 .howto-fold[open] > summary { margin-bottom:8px; border-color: var(--gold-rich); }
-.left-warn { display:flex; gap:9px; align-items:flex-start; margin-bottom:12px; padding:11px 13px; border-radius:12px; font-size:13px; line-height:1.7; color: var(--purple-deep);
-  background: var(--gold-tint); border:1.5px solid var(--gold-rich); }
-.left-warn .i { width:18px; height:18px; color: var(--gold-rich); flex:none; margin-top:3px; }
+.left-warn { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; padding:14px 15px; border-radius:14px; font-size:14.5px; font-weight:700; line-height:1.75; color:#9A2A12;
+  background: linear-gradient(135deg, #FFF1EC, #FFE4D6); border:2px solid #E5482A; box-shadow: 0 6px 18px -10px rgba(229,72,42,.55); animation: warnPulse 1.8s ease-in-out infinite; }
+.left-warn .i { width:22px; height:22px; color:#E5482A; flex:none; margin-top:3px; }
+@keyframes warnPulse { 50% { box-shadow: 0 0 0 4px rgba(229,72,42,.18), 0 6px 18px -10px rgba(229,72,42,.55); } }
+.btn.is-blocked, .btn.is-blocked[disabled] { opacity:.5; cursor:not-allowed; filter:grayscale(.35); pointer-events:none; }
 .copy-btn { padding:8px 14px; border-radius:11px; background: var(--success-ink); color:#fff; font-weight:600; font-size:13.5px; display:flex; align-items:center; gap:7px; transition: transform .2s var(--ease); }
 .copy-btn:hover { transform: translateY(-2px); }
 .copy-btn.done { background: var(--ink); }
@@ -785,7 +782,6 @@ input, select, textarea, button { font-size:16px; }
     </div>
 
     <section id="paneStore">
-      <div class="chips store-pills" id="storePills" role="group" aria-label="المتاجر"></div>
       <div class="chips" id="chips" role="group" aria-label="التصنيفات"></div>
       <div id="grid" class="grid"></div>
     </section>
@@ -1238,7 +1234,7 @@ function floatDelta(d) {
 
 function renderAll(animate, ms) {
   updateBalance(ms === undefined ? 650 : ms);
-  renderTabs(); renderStorePills(); renderChips(); renderGrid(animate); renderOrders(animate); renderCart(); renderFab();
+  renderTabs(); renderChips(); renderGrid(animate); renderOrders(animate); renderCart(); renderFab();
 }
 
 function renderTabs() {
@@ -1250,16 +1246,11 @@ function renderTabs() {
   c.textContent = pending; c.classList.toggle('hidden', !pending);
 }
 
-function renderStorePills() {
-  $('#storePills').innerHTML = ['all', ...STORE_KEYS].map(k =>
-    `<button class="pill-store" data-action="store" data-store="${k}" aria-pressed="${S.store === k}">${k === 'all' ? 'الكل' : esc(STORES[k].label)}</button>`).join('');
-}
 function renderChips() {
-  const inStore = S.catalog.filter(i => S.store === 'all' || i.store === S.store);
-  const cats = [...new Set(inStore.map(i => i.category))].sort((a, b) => catNum(a) - catNum(b));
-  if (S.cat !== 'all' && !cats.includes(S.cat)) S.cat = 'all';
-  $('#chips').innerHTML = ['all', ...cats].map(c =>
-    `<button class="chip" data-action="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${c === 'all' ? 'الكل' : esc(catLabel(c))}</button>`).join('');
+  const cats = [...new Set(S.catalog.map(i => i.category))].sort((a, b) => catNum(a) - catNum(b));
+  if (S.cat !== 'all' && !cats.includes(S.cat)) S.cat = 'all';        // 'all' = لا فئة محددة = كل البطاقات
+  $('#chips').innerHTML = cats.map(c =>
+    `<button class="chip" data-action="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${esc(catLabel(c))}</button>`).join('');
 }
 
 function filteredItems() {
@@ -1389,7 +1380,7 @@ function renderCart() {
         <div class="stepper" style="margin-top:6px"><button data-action="inc" ${canMore ? '' : 'disabled'} aria-label="زيادة">${ic('plus')}</button><b class="num">${q}</b><button data-action="dec" aria-label="تقليل">${ic('minus')}</button></div></div>
       <button class="rm" data-action="remove" aria-label="حذف">${ic('trash')}</button></div>`;
   }).join('');
-  foot.innerHTML = (leftoverIsFive() ? `<div class="left-warn" role="alert">${ic('info')}<span>${LEFTOVER_MSG}</span></div>` : '') + `<button class="btn btn-accent btn-lg btn-block" data-action="place-order" ${S.busy ? 'disabled' : ''}>${S.busy ? '<span class="loader" style="border-color:rgba(83,53,85,.25);border-top-color:var(--purple-deep)"></span><span>جارٍ إرسال الطلب…</span>' : ic('check') + ' إتمام الطلب وتأكيد'}</button>`;
+  foot.innerHTML = (leftoverIsFive() ? `<div class="left-warn" role="alert">${ic('info')}<span>${LEFTOVER_MSG}</span></div>` : '') + `<button class="btn btn-accent btn-lg btn-block ${leftoverIsFive() ? 'is-blocked' : ''}" data-action="place-order" ${S.busy || leftoverIsFive() ? 'disabled' : ''} ${leftoverIsFive() ? 'aria-disabled="true"' : ''}>${S.busy ? '<span class="loader" style="border-color:rgba(83,53,85,.25);border-top-color:var(--purple-deep)"></span><span>جارٍ إرسال الطلب…</span>' : leftoverIsFive() ? 'عدّل السلة لصرف الـ 5 نقاط المتبقية' : ic('check') + ' إتمام الطلب وتأكيد'}</button>`;
 }
 
 function openCart() {
@@ -1485,8 +1476,7 @@ document.addEventListener('click', async e => {
   const id = el.dataset.id || (el.closest('[data-id]') || {}).dataset?.id;
   switch (a) {
     case 'tab': S.tab = el.dataset.tab; renderTabs(); if (S.tab === 'orders') { renderOrders(true); silentRefresh(); } break;
-    case 'cat': S.cat = el.dataset.cat; renderChips(); renderGrid(true); break;
-    case 'store': S.store = el.dataset.store; renderStorePills(); renderChips(); renderGrid(true); break;
+    case 'cat': S.cat = (S.cat === el.dataset.cat) ? 'all' : el.dataset.cat; renderChips(); renderGrid(true); break;   // ضغطة ثانية تُلغي التحديد
     case 'ofilter': S.orderFilter = el.dataset.f; renderOrders(false); break;
     case 'add': case 'inc': if (a === 'add') bump(el); setQty(id, (S.cart[id] || 0) + 1, el); break;
     case 'dec': setQty(id, (S.cart[id] || 0) - 1); break;
