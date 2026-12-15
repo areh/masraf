@@ -311,6 +311,28 @@ svg.i { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-
 .barcode-frame img { display:block; width:100%; height:auto; max-height:260px; object-fit:contain; margin:0 auto; background:#fff; }
 .barcode-fail { padding:18px 8px; font-size:13px; color: var(--muted); }
 a.copy-btn { text-decoration:none; }
+.store-pills { padding-bottom:8px; }
+.pill-store { flex:none; padding:10px 22px; border-radius:99px; font-size:15px; font-weight:600; color: var(--purple-deep); cursor:pointer;
+  background: linear-gradient(180deg, #fff, var(--gold-tint)); border:1.5px solid color-mix(in srgb, var(--gold-rich) 45%, white);
+  box-shadow: var(--shadow-sm); transition: transform .25s var(--ease), box-shadow .25s, background .25s, color .25s; }
+.pill-store:hover { transform: translateY(-2px); border-color: var(--gold-rich); box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--gold-rich) 70%, transparent); }
+.pill-store[aria-pressed="true"] { background: var(--hero-grad); color: var(--gold-light); border-color: var(--gold-rich);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-rich) 22%, transparent), var(--shadow-md); transform: translateY(-1px); }
+.code-pair { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.code-pair .code-box { grid-column:auto; }
+@media (max-width: 640px) { .code-pair { grid-template-columns:1fr; } }
+.howto-fold { grid-column:1 / -1; }
+.howto-fold > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; font-weight:600; font-size:13.5px; color: var(--purple-deep);
+  background: color-mix(in srgb, var(--purple-soft) 10%, white); border:1px solid color-mix(in srgb, var(--purple-soft) 25%, white); transition: background .25s, border-color .25s; }
+.howto-fold > summary::-webkit-details-marker { display:none; }
+.howto-fold > summary:hover { background: var(--accent-soft); border-color: var(--gold-rich); }
+.howto-fold > summary .i { width:16px; height:16px; color: var(--gold-rich); }
+.howto-fold > summary .chev { margin-inline-start:auto; width:8px; height:8px; border-inline-end:2px solid currentColor; border-bottom:2px solid currentColor; transform: rotate(45deg); transition: transform .25s var(--ease); }
+.howto-fold[open] > summary .chev { transform: rotate(-135deg); }
+.howto-fold[open] > summary { margin-bottom:8px; border-color: var(--gold-rich); }
+.left-warn { display:flex; gap:9px; align-items:flex-start; margin-bottom:12px; padding:11px 13px; border-radius:12px; font-size:13px; line-height:1.7; color: var(--purple-deep);
+  background: var(--gold-tint); border:1.5px solid var(--gold-rich); }
+.left-warn .i { width:18px; height:18px; color: var(--gold-rich); flex:none; margin-top:3px; }
 .copy-btn { padding:8px 14px; border-radius:11px; background: var(--success-ink); color:#fff; font-weight:600; font-size:13.5px; display:flex; align-items:center; gap:7px; transition: transform .2s var(--ease); }
 .copy-btn:hover { transform: translateY(-2px); }
 .copy-btn.done { background: var(--ink); }
@@ -763,6 +785,7 @@ input, select, textarea, button { font-size:16px; }
     </div>
 
     <section id="paneStore">
+      <div class="chips store-pills" id="storePills" role="group" aria-label="المتاجر"></div>
       <div class="chips" id="chips" role="group" aria-label="التصنيفات"></div>
       <div id="grid" class="grid"></div>
     </section>
@@ -827,7 +850,9 @@ input, select, textarea, button { font-size:16px; }
    • يقبلان رابطاً مباشراً، أو رابط مشاركة Google Drive (يُحوَّل تلقائياً). */
 const LOGO_URL          = 'https://i.postimg.cc/437q36mp/Gemini-Generated-Image-s1rf2xs1rf2xs1rf.png';   // ① شعار «مصرف النقاط»
 const SHEET_API_URL     = 'https://script.google.com/macros/s/AKfycby6Eeuy1rYocBB3W-uEbceYoA_vWWCr2GkUit9Wzb6XPwXtdSssBUlD136Mwh414h7O/exec';   // ③ رابط الاتصال بـ Google Sheets
-const PANDA_COUPON_IMG  = 'https://i.postimg.cc/cCcmFH5h/p-f-158-1775298615.webp';   // ② صورة كوبون بندة (سلتي) — تُستخدم لكل بطاقات الكوبون
+const PANDA_COUPON_IMG  = 'https://i.postimg.cc/cCcmFH5h/p-f-158-1775298615.webp';   // ② صورة قسائم بندة (سلتي)
+const NOON_CARD_IMG     = 'https://i.postimg.cc/nzf45hhd/p-f-56-1775298189.webp';    // ③ صورة بطاقات هدايا نون
+const HUNGER_COUPON_IMG = 'https://i.postimg.cc/zGRqBzqS/p-f-71-1775295790.webp';    // ④ صورة قسائم هنقرستيشن   // ② صورة كوبون بندة (سلتي) — تُستخدم لكل بطاقات الكوبون
 /* ▲▲▲ ──────────────────────────────────────────────────────── ▲▲▲ */
 
 const SITE_CONFIG = {
@@ -858,13 +883,28 @@ function normPhone(v){ let d=normDigits(v).replace(/\D/g,''); if(d.startsWith('0
    طلب   : POST { action:'order', studentId, totalPoints, items } ← { success, student:{balance}, … }   */
 const STATUS_NEW = 'قيد التجهيز';
 
-/* كتالوج كوبونات بندة (ثابت في الواجهة) */
-const CATALOG = [10, 20, 50, 100].map(v => ({
-  id: 'PANDA-' + v,
-  category: 'فئة ' + v + ' ' + (v >= 3 && v <= 10 ? 'نقاط' : 'نقطة'),
-  title: 'كوبون بندة (سلتي) - ' + v + ' ' + (v >= 3 && v <= 10 ? 'نقاط' : 'نقطة'),
+/* المتاجر الثلاثة: بندة · نون · هنقرستيشن (ثابتة في الواجهة) */
+const STORES = {
+  panda:  { label: 'بندة',       kind: 'قسيمة شرائية', img: PANDA_COUPON_IMG,  noun: 'كوبون بندة',        values: [10, 15, 20, 25, 50, 100],
+            howtoTitle: 'طريقة استخدام قسيمة بندة (سلتي):',
+            steps: ['التوجه إلى أقرب فرع لك داخل المملكة العربية السعودية.', 'أخبر أمين الصندوق (الكاشير) بأن لديك قسيمة شرائية.', 'إظهار الباركود المرسل لك لمحاسب المبيعات.'] },
+  noon:   { label: 'نون',        kind: 'بطاقة هدايا',  img: NOON_CARD_IMG,     noun: 'بطاقة هدايا نون',   values: [10, 25, 50, 100],
+            howtoTitle: 'طريقة استخدام بطاقة هدايا نون:',
+            steps: ['سجّل الدخول إلى حسابك أو أنشئ حساب جديد', 'من صفحة حسابي، اختر رصيد نون، ثم اختر تفعيل بطاقة الهدايا', 'أدخل رقم بطاقة الهدايا المكون من 16 رمز، ثم أدخل رمز الـ PIN المكون من 4 أرقام', 'الآن انقر على استخدام', 'سوف تصلك رسالة على بريدك الإلكتروني لتأكيد استرداد قيمة بطاقة الهدايا. تأكد من تفعيل بطاقة الهدايا', 'مبروك! تم إضافة الرصيد لحسابك'] },
+  hunger: { label: 'هنقرستيشن', kind: 'قسيمة شرائية', img: HUNGER_COUPON_IMG, noun: 'قسيمة هنقرستيشن', values: [15, 50, 100],
+            howtoTitle: 'طريقة استخدام قسيمة هنقرستيشن:',
+            steps: ['قم بالدخول إلى تطبيق هنقرستيشن', 'في أسفل الصفحة الرئيسية، اختر حسابي، ثم اختر كوبوناتي', 'اضغط على أضف كوبون جديد!', 'أدخل رقم البطاقة التي حصلت عليها، ثم انقر على إضافة', 'مبروك! تم إضافة الرصيد إلى حسابك'] }
+};
+const STORE_KEYS = Object.keys(STORES);
+const ptsWord = v => (v >= 3 && v <= 10 ? 'نقاط' : 'نقطة');
+const CATALOG = STORE_KEYS.flatMap(k => STORES[k].values.map(v => ({
+  id: k.toUpperCase() + '-' + v, store: k,
+  category: 'فئة ' + v + ' ' + ptsWord(v),
+  title: STORES[k].noun + ' ' + v + ' ريال',        // الاسم كما في المتجر الحقيقي، والتكلفة بالنقاط = v
   value: v, image: ''
-}));
+})));
+/** أي متجر يخص هذا الطلب؟ (من اسم العنصر المسجَّل في الشيت؛ الطلبات القديمة تُعدّ بندة) */
+const storeOfTitle = t => /نون|noon/i.test(t || '') ? 'noon' : /هنقر|hunger/i.test(t || '') ? 'hunger' : 'panda';
 
 class AppError extends Error {}
 const BAD_LOGIN = 'بيانات الدخول غير صحيحة، تأكد من رقم الهوية ورقم الجوال.';
@@ -889,7 +929,8 @@ function toPayload(data, fallbackBalance) {
     title:      String(pick(r, 'title', 'item', 'Item', 'Item_Title')),
     value:      parseFloat(pick(r, 'value', 'points', 'Points', 'Item_Value')) || 0,
     status:     String(pick(r, 'status', 'Status')).trim(),
-    couponCode: String(pick(r, 'couponCode', 'code', 'Code', 'Coupon_Code')).trim()
+    couponCode: String(pick(r, 'couponCode', 'code', 'Code', 'Coupon_Code')).trim(),
+    pin:        String(pick(r, 'pin', 'PIN', 'Pin')).trim()
   })).sort((a, b) => (b.date + b.orderId).localeCompare(a.date + a.orderId));
   return {
     success: true,
@@ -921,7 +962,7 @@ const BACKEND = {
     (cart || []).forEach(it => {
       const c = CATALOG.find(x => x.id === it.itemId), n = Math.floor(Number(it.qty));
       if (!c || !(n >= 1)) throw new AppError('بيانات السلة غير صالحة.');
-      items.push({ id: c.id, title: 'كوبون بندة - ' + c.category, category: c.category, points: c.value, qty: n, status: STATUS_NEW });
+      items.push({ id: c.id, store: c.store, title: c.title, category: c.category, points: c.value, qty: n, status: STATUS_NEW });
     });
     if (!items.length) return { success: false, message: 'السلة فارغة.' };
     const totalPoints = items.reduce((a, i) => a + i.points * i.qty, 0);
@@ -1009,10 +1050,11 @@ const iconFor = t => { const m = ICONS.find(([re]) => re.test(unitFix(t))); retu
 const placeholder = (cat, title) => `<div class="ph tone-${toneOf(cat)}"><span class="ph-ic">${ic(iconFor(title))}</span></div>`;
 /* صورة الكوبون: Image_URL من الجدول ← PANDA_COUPON_IMG ← المدمجة ← أيقونة */
 const pandaImg = () => resolveImgUrl(PANDA_COUPON_IMG) || embedded('panda');
+const storeImg = it => resolveImgUrl(it.image) || (it.store === 'noon' || it.store === 'hunger' ? resolveImgUrl(STORES[it.store].img) : pandaImg());
 function media(it) {
-  const url = resolveImgUrl(it.image) || pandaImg();
+  const url = storeImg(it);
   if (!url) return placeholder(it.category, it.title);
-  return `<img src="${esc(url)}" alt="${esc(unitFix(it.title))}" loading="lazy" referrerpolicy="no-referrer" onerror="imgFallback(this,'ticket','ph tone-0',true)">`;
+  return `<img src="${esc(url)}" alt="${esc(unitFix(it.title))}" loading="lazy" referrerpolicy="no-referrer" onerror="imgFallback(this,'ticket','ph tone-0',${it.store === 'noon' || it.store === 'hunger' ? 'false' : 'true'})">`;
 }
 /* الوحدة بالصيغة الصحيحة: 3–10 «نقاط»، غير ذلك «نقطة» */
 const unitOf = n => { n = Math.abs(Number(n)); return n >= 3 && n <= 10 ? 'نقاط' : SITE_CONFIG.currency; };
@@ -1021,7 +1063,7 @@ const unitOf = n => { n = Math.abs(Number(n)); return n >= 3 && n <= 10 ? 'نق�
 /* ───────── الحالة ───────── */
 const S = {
   id: '', phone: '', student: null, catalog: [], categories: [], orders: [],
-  cart: {}, tab: 'store', cat: 'all', q: '', orderFilter: 'all',
+  cart: {}, tab: 'store', store: 'all', cat: 'all', q: '', orderFilter: 'all',
   busy: false, confirming: false, refreshing: false
 };
 const cartUnits = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
@@ -1164,14 +1206,14 @@ function enterApp() {
   $('#hello').textContent = h < 12 ? 'صباح الخير' : h < 18 ? 'مساء الخير' : 'مساء النور';
   $('#helloName').textContent = name.split(/\s+/)[0] || name;
   $('#chipName').textContent = name; $('#avatar').textContent = (name.trim()[0] || '؟');
-  S.tab = 'store'; S.cat = 'all'; S.q = ''; $('#inSearch').value = '';
+  S.tab = 'store'; S.store = 'all'; S.cat = 'all'; S.q = ''; $('#inSearch').value = '';
   renderAll(true, 1300);
 }
 
 
 /* ═══════════════════ الرسم (Rendering) ═══════════════════ */
 /* توحيد الوحدة: أي نص قديم يحوي «ريال» يُعرض بالوحدة الحالية */
-const unitFix = s => String(s == null ? '' : s).replace(/ريال/g, SITE_CONFIG.currency);
+const unitFix = s => { s = String(s == null ? '' : s); return /(كوبون|قسيمة|بطاقة)/.test(s) ? s : s.replace(/ريال/g, SITE_CONFIG.currency); };   // أسماء المتاجر تحتفظ بقيمتها الحقيقية «ريال»
 /* اسم الفئة: «20» ← «فئة 20 نقطة» */
 const catLabel = c => { const t = unitFix(c).trim(); const n = parseFloat((t.match(/\d+(\.\d+)?/) || [])[0]); return /^\d+(\.\d+)?$/.test(t) ? `فئة ${t} ${unitOf(t)}` : (isNaN(n) ? t : t.replace(/نقطة|نقاط/, unitOf(n))); };
 const catNum = c => { const m = unitFix(c).match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : Infinity; };
@@ -1196,7 +1238,7 @@ function floatDelta(d) {
 
 function renderAll(animate, ms) {
   updateBalance(ms === undefined ? 650 : ms);
-  renderTabs(); renderChips(); renderGrid(animate); renderOrders(animate); renderCart(); renderFab();
+  renderTabs(); renderStorePills(); renderChips(); renderGrid(animate); renderOrders(animate); renderCart(); renderFab();
 }
 
 function renderTabs() {
@@ -1208,15 +1250,21 @@ function renderTabs() {
   c.textContent = pending; c.classList.toggle('hidden', !pending);
 }
 
+function renderStorePills() {
+  $('#storePills').innerHTML = ['all', ...STORE_KEYS].map(k =>
+    `<button class="pill-store" data-action="store" data-store="${k}" aria-pressed="${S.store === k}">${k === 'all' ? 'الكل' : esc(STORES[k].label)}</button>`).join('');
+}
 function renderChips() {
-  const cats = [...S.categories].sort((a, b) => catNum(a) - catNum(b));
+  const inStore = S.catalog.filter(i => S.store === 'all' || i.store === S.store);
+  const cats = [...new Set(inStore.map(i => i.category))].sort((a, b) => catNum(a) - catNum(b));
+  if (S.cat !== 'all' && !cats.includes(S.cat)) S.cat = 'all';
   $('#chips').innerHTML = ['all', ...cats].map(c =>
     `<button class="chip" data-action="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${c === 'all' ? 'الكل' : esc(catLabel(c))}</button>`).join('');
 }
 
 function filteredItems() {
   const q = S.q.trim().toLowerCase();
-  return S.catalog.filter(i => (S.cat === 'all' || i.category === S.cat) && (!q || unitFix(i.title + ' ' + i.category).toLowerCase().includes(q)));
+  return S.catalog.filter(i => (S.store === 'all' || i.store === S.store) && (S.cat === 'all' || i.category === S.cat) && (!q || unitFix(i.title + ' ' + i.category).toLowerCase().includes(q)));
 }
 
 function itemAction(it) {
@@ -1241,22 +1289,36 @@ function renderGrid(animate = true) {
   grid.style.display = '';
   grid.innerHTML = items.map((it, n) => `
     <article class="item ${S.cart[it.id] ? 'in-cart' : ''}" style="--i:${Math.min(n, 14)}" data-card="${esc(it.id)}">
-      <div class="item-top">${ic('ticket')}<span>قسيمة شرائية</span><span class="sep">·</span><span>${esc(catLabel(it.category))}</span></div>
+      <div class="item-top">${ic('ticket')}<span>${esc((STORES[it.store] || STORES.panda).kind)}</span><span class="sep">·</span><span>${esc(catLabel(it.category))}</span></div>
       <div class="item-media">${media(it)}<span class="badge-value num">${fmt(it.value)} ${unitOf(it.value)}</span></div>
       <div class="item-body">
         <h3>${esc(unitFix(it.title))}</h3>
-        <button class="howto-btn" data-action="howto" type="button">${ic('info')} طريقة الاستخدام</button>
+        <button class="howto-btn" data-action="howto" data-store="${esc(it.store || 'panda')}" type="button">${ic('info')} طريقة الاستخدام</button>
         <div class="item-foot"><div class="price num">${fmt(it.value)}<small>${unitOf(it.value)}</small></div>${itemAction(it)}</div>
       </div>
     </article>`).join('');
 }
 
-/* طريقة استخدام قسيمة بندة (سلتي) — النص حرفياً */
-const HOWTO = {
-  title: 'طريقة استخدام قسيمة بندة (سلتي):',
-  steps: ['التوجه إلى أقرب فرع لك داخل المملكة العربية السعودية.', 'أخبر أمين الصندوق (الكاشير) بأن لديك قسيمة شرائية.', 'إظهار الباركود المرسل لك لمحاسب المبيعات.']
-};
-const howtoHTML = cls => `<div class="howto ${cls || ''}"><h5>${ic('info')} ${esc(HOWTO.title)}</h5><ol>${HOWTO.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
+/* طريقة الاستخدام لكل متجر (النصوص في STORES أعلاه) */
+const howtoHTML = (store, cls) => { const h = STORES[store] || STORES.panda;
+  return `<div class="howto ${cls || ''}"><h5>${ic('info')} ${esc(h.howtoTitle)}</h5><ol>${h.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`; };
+/** زر قابل للطي داخل بطاقة الطلب */
+const howtoFold = store => `<details class="howto-fold"><summary>${ic('info')}<span>طريقة استخدام الكوبون</span><i class="chev"></i></summary>${howtoHTML(store)}</details>`;
+
+/** بيانات الاستلام: باركود صورة ← بطاقة + PIN ← كود نصي ← انتظار */
+function receiptHTML(o, st) {
+  if (!o.couponCode) return st === 'pending' ? `<div class="wait-box">${ic('clock')} جارٍ تجهيز الكود، وسيظهر هنا تلقائياً.</div>` : '';
+  if (isUrlCode(o.couponCode)) {
+    const u = esc(barcodeUrl(o.couponCode));
+    return `<div class="barcode-box"><small>باركود القسيمة — أظهره للكاشير</small>
+      <div class="barcode-frame"><img src="${u}" alt="باركود بندة" loading="lazy" referrerpolicy="no-referrer" onerror="barcodeFail(this)"></div>
+      <a class="copy-btn" href="${u}" target="_blank" rel="noopener noreferrer">${ic('ticket')}<span>فتح الباركود بحجم كامل</span></a></div>`;
+  }
+  const box = (label, val, btn) => `<div class="code-box"><div><small>${label}</small><code>${esc(val)}</code></div>
+      <button class="copy-btn" data-action="copy" data-code="${esc(val)}" data-label="${btn}">${ic('copy')}<span>${btn}</span></button></div>`;
+  if (o.pin) return `<div class="code-pair">${box('رقم البطاقة', o.couponCode, 'نسخ الرقم')}${box('رمز PIN', o.pin, 'نسخ PIN')}</div>`;
+  return box('كود الكوبون', o.couponCode, 'نسخ الكود');
+}
 
 /* مسار حالة الطلب: تم الاستلام ← قيد التجهيز ← الكود جاهز */
 function trackHTML(st) {
@@ -1290,15 +1352,8 @@ function renderOrders(animate = true) {
   }
   box.innerHTML = list.map((o, n) => {
     const st = orderState(o);
-    const extra = o.couponCode && isUrlCode(o.couponCode)
-      ? (() => { const u = esc(barcodeUrl(o.couponCode)); return `<div class="barcode-box"><small>باركود القسيمة — أظهره للكاشير</small>
-           <div class="barcode-frame"><img src="${u}" alt="باركود بندة" loading="lazy" referrerpolicy="no-referrer" onerror="barcodeFail(this)"></div>
-           <a class="copy-btn" href="${u}" target="_blank" rel="noopener noreferrer">${ic('ticket')}<span>فتح الباركود بحجم كامل</span></a></div>`; })()
-      : o.couponCode
-      ? `<div class="code-box"><div><small>كود الكوبون</small><code>${esc(o.couponCode)}</code></div>
-           <button class="copy-btn" data-action="copy" data-code="${esc(o.couponCode)}">${ic('copy')}<span>نسخ الكود</span></button></div>`
-      : (st === 'pending' ? `<div class="wait-box">${ic('clock')} جارٍ تجهيز الكود، وسيظهر هنا تلقائياً.</div>` : '');
-    const howto = st === 'cancelled' ? '' : howtoHTML();
+    const extra = receiptHTML(o, st);
+    const howto = st === 'cancelled' ? '' : howtoFold(storeOfTitle(o.title));
     const track = trackHTML(st);
     return `<article class="order ${st}" style="--i:${Math.min(n, 12)}">
       <div class="order-ic">${ic(st === 'cancelled' ? 'x' : st === 'pending' ? 'clock' : 'ticket')}</div>
@@ -1334,7 +1389,7 @@ function renderCart() {
         <div class="stepper" style="margin-top:6px"><button data-action="inc" ${canMore ? '' : 'disabled'} aria-label="زيادة">${ic('plus')}</button><b class="num">${q}</b><button data-action="dec" aria-label="تقليل">${ic('minus')}</button></div></div>
       <button class="rm" data-action="remove" aria-label="حذف">${ic('trash')}</button></div>`;
   }).join('');
-  foot.innerHTML = `<button class="btn btn-accent btn-lg btn-block" data-action="place-order" ${S.busy ? 'disabled' : ''}>${S.busy ? '<span class="loader" style="border-color:rgba(83,53,85,.25);border-top-color:var(--purple-deep)"></span><span>جارٍ إرسال الطلب…</span>' : ic('check') + ' إتمام الطلب وتأكيد'}</button>`;
+  foot.innerHTML = (leftoverIsFive() ? `<div class="left-warn" role="alert">${ic('info')}<span>${LEFTOVER_MSG}</span></div>` : '') + `<button class="btn btn-accent btn-lg btn-block" data-action="place-order" ${S.busy ? 'disabled' : ''}>${S.busy ? '<span class="loader" style="border-color:rgba(83,53,85,.25);border-top-color:var(--purple-deep)"></span><span>جارٍ إرسال الطلب…</span>' : ic('check') + ' إتمام الطلب وتأكيد'}</button>`;
 }
 
 function openCart() {
@@ -1368,8 +1423,13 @@ function setQty(id, next, src) {
   }
 }
 
+/** الباقي بعد الطلب = 5 نقاط بالضبط؟ (أصغر قسيمة 10 نقاط فلا تُصرف 5) */
+const LEFTOVER_MSG = 'تنبيه: سيتبقى في رصيدك 5 نقاط ولا توجد قسيمة بقيمة 5 نقاط؛ عدّل اختياراتك لتصرف كامل رصيدك دون أن يضيع منه شيء.';
+const leftoverIsFive = () => !!S.student && cartUnits() > 0 && Math.round((S.student.remainingBalance - cartTotal()) * 100) === 500;
+
 async function placeOrder() {
   if (S.busy || !cartUnits()) return;
+  if (leftoverIsFive()) { toast(LEFTOVER_MSG, 'err'); renderCart(); return; }
   S.busy = true; renderCart();
   const items = Object.entries(S.cart).map(([itemId, qty]) => ({ itemId, qty }));
   try {
@@ -1426,6 +1486,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'tab': S.tab = el.dataset.tab; renderTabs(); if (S.tab === 'orders') { renderOrders(true); silentRefresh(); } break;
     case 'cat': S.cat = el.dataset.cat; renderChips(); renderGrid(true); break;
+    case 'store': S.store = el.dataset.store; renderStorePills(); renderChips(); renderGrid(true); break;
     case 'ofilter': S.orderFilter = el.dataset.f; renderOrders(false); break;
     case 'add': case 'inc': if (a === 'add') bump(el); setQty(id, (S.cart[id] || 0) + 1, el); break;
     case 'dec': setQty(id, (S.cart[id] || 0) - 1); break;
@@ -1435,14 +1496,14 @@ document.addEventListener('click', async e => {
     case 'place-order': placeOrder(); break;
     case 'refresh': manualRefresh(); break;
     case 'logout': logout(); break;
-    case 'howto': openHowto(); break;
+    case 'howto': openHowto(el.dataset.store); break;
     case 'close-howto': closeHowto(); break;
     case 'close-success': closeSuccess(); break;
     case 'goto-orders': closeSuccess(); S.tab = 'orders'; S.orderFilter = 'all'; renderTabs(); renderOrders(true); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     case 'copy': {
       const ok = await copyText(el.dataset.code);
       const sp = el.querySelector('span'); el.classList.add('done'); sp.textContent = ok ? 'تم النسخ ✓' : 'انسخه يدوياً';
-      setTimeout(() => { el.classList.remove('done'); sp.textContent = 'نسخ الكود'; }, 1800);
+      setTimeout(() => { el.classList.remove('done'); sp.textContent = el.dataset.label || 'نسخ الكود'; }, 1800);
       break;
     }
   }
@@ -1450,7 +1511,7 @@ document.addEventListener('click', async e => {
 function bump(el) { el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300 }); }
 
 $('#inSearch').addEventListener('input', e => { S.q = e.target.value; renderGrid(false); });
-function openHowto() { const m = $('#howtoModal'); $('#howtoBody').innerHTML = howtoHTML('lg'); m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); setTimeout(() => m.querySelector('.btn').focus(), 250); }
+function openHowto(store) { const m = $('#howtoModal'); $('#howtoBody').innerHTML = howtoHTML(store, 'lg'); m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); setTimeout(() => m.querySelector('.btn').focus(), 250); }
 function closeHowto() { const m = $('#howtoModal'); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeCart(); closeSuccess(); closeHowto(); } });
 
