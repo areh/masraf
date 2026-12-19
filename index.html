@@ -169,6 +169,10 @@ svg.i { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-
 .login-card .sub { margin:0 0 26px; color: var(--muted); font-size:14.5px; }
 .field { margin-bottom: 16px; }
 .field label { display:block; font-size:13.5px; font-weight:600; margin-bottom:7px; color: var(--ink-2); }
+.field label { display:flex; align-items:center; gap:7px; }
+.field label .lbl-ic { width:17px; height:17px; color: var(--gold-rich); flex:none; }
+.input.no-ic { padding-inline-start:16px; text-align:right; letter-spacing:.6px; font-variant-numeric: tabular-nums; }
+.input.no-ic::placeholder { letter-spacing:.4px; }
 .input-wrap { position:relative; }
 .input-wrap .i { position:absolute; inset-inline-start:14px; top:50%; transform:translateY(-50%); color: var(--muted); pointer-events:none; width:19px; height:19px; transition: color .2s; }
 .input {
@@ -725,17 +729,15 @@ input, select, textarea, button { font-size:16px; }
       <p class="sub">أدخل رقم هويتك ورقم جوالك المسجّل للوصول إلى رصيدك.</p>
 
       <div class="field">
-        <label for="inId">رقم الهوية</label>
+        <label for="inId"><svg class="i lbl-ic"><use href="#i-id"/></svg>رقم الهوية</label>
         <div class="input-wrap">
-          <svg class="i"><use href="#i-id"/></svg>
-          <input class="input" id="inId" inputmode="numeric" autocomplete="off" placeholder="1XXXXXXXXX" maxlength="20" required>
+          <input class="input no-ic" id="inId" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="1XXXXXXXXX" maxlength="20" required>
         </div>
       </div>
       <div class="field">
-        <label for="inPhone">رقم الجوال</label>
+        <label for="inPhone"><svg class="i lbl-ic"><use href="#i-phone"/></svg>رقم الجوال</label>
         <div class="input-wrap">
-          <svg class="i"><use href="#i-phone"/></svg>
-          <input class="input" id="inPhone" inputmode="tel" autocomplete="off" placeholder="05XXXXXXXX" maxlength="20" required>
+          <input class="input no-ic" id="inPhone" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="05XXXXXXXX" maxlength="20" required>
         </div>
       </div>
 
@@ -872,6 +874,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function normDigits(v){ return String(v||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6F0); }
+/** أرقام إنجليزية فقط: يحوّل العربية/الهندية ويزيل المسافات والحروف */
+function cleanDigits(v){ return normDigits(v).replace(/\D/g,''); }
 function normPhone(v){ let d=normDigits(v).replace(/\D/g,''); if(d.startsWith('00'))d=d.slice(2); if(d.startsWith('966'))d=d.slice(3); if(d.startsWith('0'))d=d.slice(1); return d; }
 
 /* ═══════════════════ الربط مع Google Sheets (رابط الاتصال SHEET_API_URL) ═══════════════════
@@ -940,7 +944,7 @@ function toPayload(data, fallbackBalance) {
 /** تسجيل الدخول / التحديث: GET ?action=login&id=…&phone=… */
 async function loginRequest(idRaw, phoneRaw) {
   const url = endpoint() + (endpoint().includes('?') ? '&' : '?') +
-    `action=login&id=${encodeURIComponent(String(idRaw).trim())}&phone=${encodeURIComponent(String(phoneRaw).trim())}`;
+    `action=login&id=${encodeURIComponent(cleanDigits(idRaw))}&phone=${encodeURIComponent(cleanDigits(phoneRaw))}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const data = await parseJson(r);
@@ -966,7 +970,7 @@ const BACKEND = {
     const r = await fetch(endpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'order', studentId: String(idRaw).trim(), phone: String(phoneRaw).trim(), totalPoints, items })
+      body: JSON.stringify({ action: 'order', studentId: cleanDigits(idRaw), phone: cleanDigits(phoneRaw), totalPoints, items })
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = await parseJson(r);
@@ -1117,7 +1121,7 @@ function initBranding() {
 
 /* ═══════════════════ حفظ الجلسة (localStorage) ═══════════════════ */
 const SESSION_KEY = 'masraf_session';
-function saveSession(id, phone) { try { localStorage.setItem(SESSION_KEY, JSON.stringify({ id: String(id).trim(), phone: String(phone).trim() })); } catch (e) {} }
+function saveSession(id, phone) { try { localStorage.setItem(SESSION_KEY, JSON.stringify({ id: cleanDigits(id), phone: cleanDigits(phone) })); } catch (e) {} }
 function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
 function readSession() {
   try { const v = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return v && v.id && v.phone ? v : null; } catch (e) { return null; }
@@ -1138,7 +1142,7 @@ async function restoreSession() {
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (S.busy) return;
-  const idRaw = $('#inId').value, phRaw = $('#inPhone').value;
+  const idRaw = cleanDigits($('#inId').value), phRaw = cleanDigits($('#inPhone').value);
   const idOk = normDigits(idRaw).replace(/\s/g, '').length >= 5;
   const ph = normPhone(phRaw), phOk = /^5\d{8}$/.test(ph);
   $('#inId').classList.toggle('invalid', !idOk);
@@ -1158,7 +1162,16 @@ $('#loginForm').addEventListener('submit', async e => {
     loginError('تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مجدداً.');
   } finally { setLoginBusy(false); }
 });
-$$('#inId,#inPhone').forEach(i => i.addEventListener('input', () => { i.classList.remove('invalid'); $('#loginError').innerHTML = ''; }));
+$$('#inId,#inPhone').forEach(i => i.addEventListener('input', () => {
+  // تحويل لحظي (كتابة أو لصق) إلى أرقام إنجليزية فقط مع الحفاظ على موضع المؤشر
+  const pos = i.selectionStart, before = i.value;
+  const clean = cleanDigits(before);
+  if (clean !== before) {
+    const keep = cleanDigits(before.slice(0, pos)).length;
+    i.value = clean; try { i.setSelectionRange(keep, keep); } catch (e) {}
+  }
+  i.classList.remove('invalid'); $('#loginError').innerHTML = '';
+}));
 
 function loginError(msg) {
   $('#loginError').innerHTML = ic('alert') + esc(msg);
